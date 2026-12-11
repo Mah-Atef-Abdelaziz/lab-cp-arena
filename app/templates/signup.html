@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Sign Up — Lab CP Arena{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 520px; margin: 1.5rem auto;">
+  <h1 style="margin-top: 0;">Sign Up</h1>
+  <p class="muted">
+    Join your lab's practice tracker. You will verify your Codeforces handle by submitting a
+    <code>COMPILATION_ERROR</code> within 10 minutes.
+  </p>
+
+  {% if error %}
+  <div class="alert alert-error">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="/signup">
+    <div class="form-group">
+      <label for="name">Your Name</label>
+      <input id="name" name="name" type="text" required maxlength="80" value="{{ form.name or '' }}" placeholder="e.g. Omar Hassan">
+    </div>
+
+    <div class="form-group">
+      <label for="lab">Lab</label>
+      <select id="lab" name="lab" required>
+        <option value="A" {% if form.lab == 'A' %}selected{% endif %}>Lab A</option>
+        <option value="B" {% if form.lab == 'B' %}selected{% endif %}>Lab B</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="cf_handle">Codeforces Handle</label>
+      <input id="cf_handle" name="cf_handle" type="text" required maxlength="64" value="{{ form.cf_handle or '' }}" placeholder="e.g. tourist">
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required minlength="6" placeholder="At least 6 characters">
+    </div>
+
+    <button class="btn" type="submit" style="width: 100%;">Continue to Handle Verification</button>
+  </form>
+
+  <p class="muted" style="margin-top: 1rem; margin-bottom: 0;">
+    Already verified? <a href="/login">Log in</a>
+  </p>
+</div>
+{% endblock %}

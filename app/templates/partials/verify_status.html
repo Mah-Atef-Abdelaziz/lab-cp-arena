@@ -1,0 +1,5 @@
+{% if message %}
+<div class="alert {% if ok %}alert-success{% else %}alert-error{% endif %}">
+  {{ message }}
+</div>
+{% endif %}

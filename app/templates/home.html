@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Lab CP Arena{% endblock %}
+{% block content %}
+<div class="row-between" style="margin-bottom: 1rem;">
+  <div>
+    <h1 style="margin: 0;">Weekly Practice</h1>
+    <div class="muted">Week starting {{ week_start }} (Saturday 00:00 Africa/Cairo)</div>
+  </div>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+    <a class="btn btn-secondary" href="/sheet">Weekly Sheet</a>
+    <a class="btn" href="/help">I'm Stuck</a>
+  </div>
+</div>
+
+{% if current_user and not current_user.is_verified %}
+<div class="alert">
+  Your Codeforces handle <strong>{{ current_user.cf_handle }}</strong> is not verified yet.
+  <a href="/verify">Complete verification</a> to start scoring.
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card lab-card-a">
+    <div class="row-between">
+      <h2 style="margin: 0;">Lab A</h2>
+      <span class="badge badge-a">{{ lab_scores['A']['members'] }} members</span>
+    </div>
+    <div class="score-big">{{ "%.2f"|format(lab_scores['A']['score']) }}</div>
+    <div class="muted">
+      {{ lab_scores['A']['total_points'] }} total pts
+      ({{ lab_scores['A']['solve_points'] }} solves + {{ lab_scores['A']['help_points'] }} help)
+    </div>
+  </div>
+
+  <div class="card lab-card-b">
+    <div class="row-between">
+      <h2 style="margin: 0;">Lab B</h2>
+      <span class="badge badge-b">{{ lab_scores['B']['members'] }} members</span>
+    </div>
+    <div class="score-big">{{ "%.2f"|format(lab_scores['B']['score']) }}</div>
+    <div class="muted">
+      {{ lab_scores['B']['total_points'] }} total pts
+      ({{ lab_scores['B']['solve_points'] }} solves + {{ lab_scores['B']['help_points'] }} help)
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top: 0;">This Week's Standings</h2>
+  {% if standings %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Lab</th>
+          <th>Handle</th>
+          <th>Solve Pts</th>
+          <th>Help Pts</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in standings %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td><span class="badge {% if row.lab == 'A' %}badge-a{% else %}badge-b{% endif %}">Lab {{ row.lab }}</span></td>
+          <td><a href="https://codeforces.com/profile/{{ row.cf_handle }}" target="_blank" rel="noopener">{{ row.cf_handle }}</a></td>
+          <td>{{ row.solve_points }}</td>
+          <td>{{ row.help_points }}</td>
+          <td><strong>{{ row.total_points }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No verified members yet. <a href="/signup">Sign up</a> to get started!</p>
+  {% endif %}
+</div>
+{% endblock %}

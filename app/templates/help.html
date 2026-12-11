@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}I'm Stuck — Lab CP Arena{% endblock %}
+{% block content %}
+<div class="row-between" style="margin-bottom: 1rem;">
+  <div>
+    <h1 style="margin: 0;">I'm Stuck</h1>
+    <div class="muted">Ask for help on a problem. Verified solvers can offer help and earn +2 pts when confirmed.</div>
+  </div>
+</div>
+
+{% if current_user and current_user.is_verified %}
+<div class="card">
+  <h2 style="margin-top: 0;">Ask for Help</h2>
+  {% if form_error %}
+  <div class="alert alert-error">{{ form_error }}</div>
+  {% endif %}
+  <form method="post" action="/help">
+    <div class="form-group">
+      <label for="problem_url">Codeforces Problem Link (or code like <code>1234A</code>)</label>
+      <input id="problem_url" name="problem_url" type="text" required
+             value="{{ form_problem_url or '' }}"
+             placeholder="https://codeforces.com/problemset/problem/1234/A">
+    </div>
+    <div class="form-group">
+      <label for="note">Optional Note</label>
+      <textarea id="note" name="note" rows="2" maxlength="400"
+                placeholder="Where are you stuck? (e.g. TLE on test 5, edge case in DP)">{{ form_note or '' }}</textarea>
+    </div>
+    <button class="btn" type="submit">Post Help Request</button>
+  </form>
+</div>
+{% else %}
+<div class="alert">
+  <a href="/login">Log in</a> (or <a href="/signup">sign up &amp; verify</a>) to post a help request or offer help.
+</div>
+{% endif %}
+
+<div id="help-feed">
+  {% include "partials/help_list.html" %}
+</div>
+{% endblock %}

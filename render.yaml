@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: lab-cp-arena
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ADMIN_HANDLE
+        value: Almda7
+      - key: DATABASE_URL
+        sync: false
+      - key: CF_MIN_INTERVAL_SECONDS
+        value: "2.1"
+      - key: SYNC_INTERVAL_SECONDS
+        value: "30.0"
+      - key: ENABLE_BACKGROUND_SYNC
+        value: "1"

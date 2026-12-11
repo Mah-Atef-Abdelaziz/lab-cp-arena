@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Verify Handle — Lab CP Arena{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 1.5rem auto;">
+  <h1 style="margin-top: 0;">Verify Codeforces Handle</h1>
+  <p>
+    Handle: <strong><code>{{ current_user.cf_handle }}</code></strong>
+    <span class="badge {% if current_user.lab == 'A' %}badge-a{% else %}badge-b{% endif %}">Lab {{ current_user.lab }}</span>
+  </p>
+
+  <div class="card" style="background: var(--bg); margin-bottom: 1rem;">
+    <div class="muted">Step 1 — Submit a Compilation Error to this problem:</div>
+    <p style="font-size: 1.15rem; font-weight: 700; margin: 0.4rem 0;">
+      <a href="{{ problem_url }}" target="_blank" rel="noopener">{{ problem_label }} ↗</a>
+    </p>
+    <div class="muted">
+      Submit any invalid code (for example, <code>this is not valid code</code>) so Codeforces records
+      <code>COMPILATION_ERROR</code>.
+    </div>
+    <p style="margin-top: 0.75rem; margin-bottom: 0;">
+      {% if remaining_seconds > 0 %}
+        Time remaining: <strong id="countdown" data-seconds="{{ remaining_seconds }}">{{ remaining_text }}</strong>
+      {% else %}
+        <span class="badge badge-warn">Verification window expired</span>
+      {% endif %}
+    </p>
+  </div>
+
+  <div id="verify-feedback">
+    {% include "partials/verify_status.html" %}
+  </div>
+
+  <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+    <form method="post" action="/verify" hx-post="/verify" hx-target="#verify-feedback" hx-swap="innerHTML">
+      <button class="btn" type="submit">Check Submission Now</button>
+    </form>
+
+    <form method="post" action="/verify/refresh">
+      <button class="btn btn-secondary" type="submit">Get New Problem / Reset 10m</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const el = document.getElementById("countdown");
+    if (!el) return;
+    let secs = parseInt(el.dataset.seconds || "0", 10);
+    const tick = () => {
+      if (secs <= 0) {
+        el.textContent = "Expired — click Get New Problem";
+        return;
+      }
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      el.textContent = `${m}m ${String(s).padStart(2, "0")}s`;
+      secs -= 1;
+      setTimeout(tick, 1000);
+    };
+    tick();
+  })();
+</script>
+{% endblock %}

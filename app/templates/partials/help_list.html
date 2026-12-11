@@ -1,0 +1,100 @@
+{% if flash_error %}
+<div class="alert alert-error">{{ flash_error }}</div>
+{% endif %}
+{% if flash_success %}
+<div class="alert alert-success">{{ flash_success }}</div>
+{% endif %}
+
+<div class="card">
+  <h2 style="margin-top: 0;">Open Help Requests ({{ open_requests|length }})</h2>
+  {% if open_requests %}
+    {% for req in open_requests %}
+    <div style="padding: 0.9rem 0; border-bottom: 1px solid var(--border);">
+      <div class="row-between">
+        <div>
+          <span class="badge {% if req.asker_lab == 'A' %}badge-a{% else %}badge-b{% endif %}">Lab {{ req.asker_lab }}</span>
+          <strong>{{ req.asker_name }}</strong>
+          <span class="muted">· {{ req.created_display }}</span>
+        </div>
+        {% if current_user and current_user.is_verified and current_user.id == req.asker_id %}
+        <form class="inline-form" method="post" action="/help/{{ req.id }}/close"
+              hx-post="/help/{{ req.id }}/close" hx-target="#help-feed" hx-swap="innerHTML">
+          <button class="btn btn-secondary btn-sm" type="submit">Close</button>
+        </form>
+        {% endif %}
+      </div>
+
+      <div style="margin-top: 0.4rem; font-size: 1.05rem; font-weight: 700;">
+        <a href="{{ req.problem_url }}" target="_blank" rel="noopener">
+          {{ req.problem_name or req.problem_key }} ↗
+        </a>
+      </div>
+
+      {% if req.note %}
+      <p style="margin: 0.35rem 0 0.5rem 0;">{{ req.note }}</p>
+      {% endif %}
+
+      {% if req.offers %}
+      <div style="margin-top: 0.6rem; padding-left: 0.75rem; border-left: 2px solid var(--border);">
+        <div class="muted" style="margin-bottom: 0.35rem;">Offers to help:</div>
+        {% for offer in req.offers %}
+        <div class="row-between" style="margin-bottom: 0.35rem;">
+          <div>
+            <span class="badge {% if offer.helper_lab == 'A' %}badge-a{% else %}badge-b{% endif %}">Lab {{ offer.helper_lab }}</span>
+            <strong>{{ offer.helper_name }}</strong>
+            {% if offer.message %}<span class="muted">— {{ offer.message }}</span>{% endif %}
+          </div>
+          {% if current_user and current_user.is_verified and current_user.id == req.asker_id %}
+          <form class="inline-form" method="post" action="/help/{{ req.id }}/offers/{{ offer.id }}/confirm"
+                hx-post="/help/{{ req.id }}/offers/{{ offer.id }}/confirm" hx-target="#help-feed" hx-swap="innerHTML">
+            <button class="btn btn-sm" type="submit">Confirm (+2 pts)</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if current_user and current_user.is_verified and current_user.id != req.asker_id %}
+        <div style="margin-top: 0.6rem;">
+          {% if req.user_already_offered %}
+            <span class="badge badge-ok">You offered help</span>
+          {% elif req.user_has_solved %}
+            <form method="post" action="/help/{{ req.id }}/offer"
+                  hx-post="/help/{{ req.id }}/offer" hx-target="#help-feed" hx-swap="innerHTML"
+                  style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+              <input name="message" type="text" maxlength="200" placeholder="Optional note (e.g. check overflow)"
+                     style="flex: 1 1 220px; padding: 0.4rem 0.6rem; font-size: 0.9rem;">
+              <button class="btn btn-sm" type="submit">Offer Help</button>
+            </form>
+          {% else %}
+            <span class="muted">Solve {{ req.problem_key }} on Codeforces to offer help.</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+  <p class="muted">No open help requests right now.</p>
+  {% endif %}
+</div>
+
+{% if resolved_requests %}
+<div class="card">
+  <h2 style="margin-top: 0;">Recently Resolved</h2>
+  {% for req in resolved_requests %}
+  <div style="padding: 0.6rem 0; border-bottom: 1px solid var(--border);">
+    <div class="row-between">
+      <div>
+        <span class="badge {% if req.asker_lab == 'A' %}badge-a{% else %}badge-b{% endif %}">Lab {{ req.asker_lab }}</span>
+        <strong>{{ req.asker_name }}</strong> asked on
+        <a href="{{ req.problem_url }}" target="_blank" rel="noopener">{{ req.problem_name or req.problem_key }}</a>
+      </div>
+      <span class="badge badge-ok">
+        {% if req.confirmed_helper_name %}Helped by {{ req.confirmed_helper_name }}{% else %}{{ req.status }}{% endif %}
+      </span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

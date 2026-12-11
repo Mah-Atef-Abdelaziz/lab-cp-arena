@@ -1,0 +1,82 @@
+{% if flash_error %}
+<div class="alert alert-error">{{ flash_error }}</div>
+{% endif %}
+{% if flash_success %}
+<div class="alert alert-success">{{ flash_success }}</div>
+{% endif %}
+
+<div class="card">
+  <div class="row-between" style="margin-bottom: 0.75rem;">
+    <h2 style="margin: 0;">Problems ({{ problems|length }})</h2>
+    {% if current_user and current_user.is_verified %}
+    <div>
+      <strong>{{ solved_count }} / {{ problems|length }}</strong> solved
+      {% if problems|length > 0 %}
+      <span class="muted">({{ ((solved_count * 100) / (problems|length))|round|int }}%)</span>
+      {% endif %}
+    </div>
+    {% else %}
+    <span class="muted"><a href="/login">Log in</a> to track your progress</span>
+    {% endif %}
+  </div>
+
+  {% if current_user and current_user.is_verified and problems|length > 0 %}
+  <div style="background: var(--bg); border-radius: 999px; height: 10px; overflow: hidden; margin-bottom: 1rem; border: 1px solid var(--border);">
+    <div style="background: var(--success); height: 100%; width: {{ ((solved_count * 100) / (problems|length))|round(1) }}%;"></div>
+  </div>
+  {% endif %}
+
+  {% if problems %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Problem</th>
+          <th>Rating</th>
+          <th>Solved By</th>
+          <th>Your Status</th>
+          {% if is_admin %}<th></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in problems %}
+        <tr>
+          <td class="muted">{{ loop.index }}</td>
+          <td>
+            <a href="{{ p.problem_url }}" target="_blank" rel="noopener">
+              <strong>{{ p.problem_key }}</strong> — {{ p.name }} ↗
+            </a>
+          </td>
+          <td>{{ p.rating if p.rating is not none else 'Unrated' }}</td>
+          <td class="muted">{{ p.member_solves }}</td>
+          <td>
+            {% if current_user and current_user.is_verified %}
+              {% if p.user_solved %}
+                <span class="badge badge-ok">Solved</span>
+              {% else %}
+                <span class="badge">Todo (+{{ p.expected_points }} pt{{ '' if p.expected_points == 1 else 's' }})</span>
+              {% endif %}
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </td>
+          {% if is_admin %}
+          <td>
+            <form class="inline-form" method="post" action="/sheet/remove"
+                  hx-post="/sheet/remove" hx-target="#sheet-container" hx-swap="innerHTML">
+              <input type="hidden" name="week" value="{{ selected_week }}">
+              <input type="hidden" name="problem_key" value="{{ p.problem_key }}">
+              <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No problems added to this week's sheet yet.</p>
+  {% endif %}
+</div>

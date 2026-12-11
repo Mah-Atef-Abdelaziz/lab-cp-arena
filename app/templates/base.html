@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lab CP Arena{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="/">Lab CP Arena</a>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/sheet">Weekly Sheet</a>
+        <a href="/help">I'm Stuck</a>
+        <a href="/board">Lab Board</a>
+      </div>
+      <div class="nav-user">
+        {% if current_user %}
+          <span class="badge {% if current_user.lab == 'A' %}badge-a{% else %}badge-b{% endif %}">
+            Lab {{ current_user.lab }}
+          </span>
+          <span>{{ current_user.name }} (<code>{{ current_user.cf_handle }}</code>)</span>
+          {% if not current_user.is_verified %}
+            <a class="badge badge-warn" href="/verify">Verify Handle</a>
+          {% endif %}
+          <form class="inline-form" method="post" action="/logout">
+            <button class="btn btn-secondary btn-sm" type="submit">Log out</button>
+          </form>
+        {% else %}
+          <a class="btn btn-secondary btn-sm" href="/login">Log in</a>
+          <a class="btn btn-sm" href="/signup">Sign up</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<div class="board-header">
+  <div>
+    <h1 style="margin: 0; font-size: 1.75rem;">Lab CP Live Board</h1>
+    <div class="muted">Week of {{ week_start }} (Saturday 00:00 Africa/Cairo)</div>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.75rem;">
+    <span class="muted">Updated {{ updated_at }} Cairo</span>
+    <a class="btn btn-secondary btn-sm" href="/">Dashboard</a>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 1rem;">
+  <div class="card lab-card-a board-score-card" style="margin-bottom: 0;">
+    <div class="row-between">
+      <h2 style="margin: 0; font-size: 1.5rem;">Lab A</h2>
+      <span class="badge badge-a">{{ lab_scores['A']['members'] }} members</span>
+    </div>
+    <div class="board-score-num">{{ "%.2f"|format(lab_scores['A']['score']) }}</div>
+    <div class="muted">
+      {{ lab_scores['A']['total_points'] }} pts ({{ lab_scores['A']['solve_points'] }} solves + {{ lab_scores['A']['help_points'] }} help)
+    </div>
+  </div>
+
+  <div class="card lab-card-b board-score-card" style="margin-bottom: 0;">
+    <div class="row-between">
+      <h2 style="margin: 0; font-size: 1.5rem;">Lab B</h2>
+      <span class="badge badge-b">{{ lab_scores['B']['members'] }} members</span>
+    </div>
+    <div class="board-score-num">{{ "%.2f"|format(lab_scores['B']['score']) }}</div>
+    <div class="muted">
+      {{ lab_scores['B']['total_points'] }} pts ({{ lab_scores['B']['solve_points'] }} solves + {{ lab_scores['B']['help_points'] }} help)
+    </div>
+  </div>
+</div>
+
+<div class="board-columns">
+  <div class="card" style="margin-bottom: 0;">
+    <h2 style="margin-top: 0;">Last 20 Solves</h2>
+    {% if recent_solves %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Problem</th>
+            <th>Rating</th>
+            <th>Pts</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_solves %}
+          <tr>
+            <td>
+              <span class="badge {% if s.lab == 'A' %}badge-a{% else %}badge-b{% endif %}">{{ s.lab }}</span>
+              <strong>{{ s.user_name }}</strong>
+            </td>
+            <td>
+              <a href="{{ s.problem_url }}" target="_blank" rel="noopener">
+                {{ s.problem_key }} — {{ s.problem_name }}
+              </a>
+            </td>
+            <td>{{ s.rating if s.rating is not none else 'Unrated' }}</td>
+            <td><span class="badge badge-ok">+{{ s.points }}</span></td>
+            <td class="muted">{{ s.solved_display }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">No new solves recorded yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-bottom: 0;">
+    <h2 style="margin-top: 0;">Open Help Requests</h2>
+    {% if open_helps %}
+      {% for h in open_helps %}
+      <div style="padding: 0.75rem 0; border-bottom: 1px solid var(--border);">
+        <div class="row-between">
+          <div>
+            <span class="badge {% if h.asker_lab == 'A' %}badge-a{% else %}badge-b{% endif %}">Lab {{ h.asker_lab }}</span>
+            <strong>{{ h.asker_name }}</strong>
+          </div>
+          <span class="muted">{{ h.created_display }}</span>
+        </div>
+        <div style="margin-top: 0.3rem; font-weight: 600;">
+          <a href="{{ h.problem_url }}" target="_blank" rel="noopener">
+            {{ h.problem_name or h.problem_key }}
+          </a>
+          <span class="badge" style="margin-left: 0.35rem;">{{ h.offer_count }} offer{{ '' if h.offer_count == 1 else 's' }}</span>
+        </div>
+        {% if h.note %}
+        <div class="muted" style="margin-top: 0.25rem;">{{ h.note }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+    <p class="muted">No open help requests right now.</p>
+    {% endif %}
+  </div>
+</div>

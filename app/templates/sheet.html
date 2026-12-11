@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Weekly Sheet — Lab CP Arena{% endblock %}
+{% block content %}
+<div class="row-between" style="margin-bottom: 1rem;">
+  <div>
+    <h1 style="margin: 0;">Weekly Practice Sheet</h1>
+    <div class="muted">Week starting {{ selected_week }} (Saturday 00:00 Africa/Cairo)</div>
+  </div>
+  <form method="get" action="/sheet" style="display: flex; gap: 0.5rem; align-items: center;">
+    <label for="week-select" class="muted" style="margin: 0;">Week:</label>
+    <select id="week-select" name="week" onchange="this.form.submit()" style="width: auto;">
+      {% for w in available_weeks %}
+      <option value="{{ w }}" {% if w == selected_week %}selected{% endif %}>{{ w }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if is_admin %}
+<div class="card">
+  <div class="row-between" style="margin-bottom: 0.75rem;">
+    <h2 style="margin: 0;">Admin: Manage Sheet</h2>
+    <form method="post" action="/sheet/refresh-problemset"
+          hx-post="/sheet/refresh-problemset" hx-target="#admin-sheet-feedback" hx-swap="innerHTML">
+      <button class="btn btn-secondary btn-sm" type="submit">Sync Public Problemset</button>
+    </form>
+  </div>
+
+  <div id="admin-sheet-feedback"></div>
+
+  <form method="post" action="/sheet/add"
+        hx-post="/sheet/add" hx-target="#sheet-container" hx-swap="innerHTML"
+        style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+    <input type="hidden" name="week" value="{{ selected_week }}">
+    <input name="problem_input" type="text" required
+           placeholder="Add problem by URL or code (e.g. 4A or https://codeforces.com/problemset/problem/4/A)"
+           style="flex: 1 1 300px;">
+    <button class="btn" type="submit">Add to Sheet</button>
+  </form>
+
+  <details>
+    <summary style="cursor: pointer; font-weight: 600; color: var(--accent);">
+      Search Public Problemset
+    </summary>
+    <div style="margin-top: 0.75rem;">
+      <form hx-get="/sheet/search" hx-target="#problemset-results" hx-swap="innerHTML"
+            style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <input type="hidden" name="week" value="{{ selected_week }}">
+        <input name="q" type="text" placeholder="Search title, code, or tag (e.g. dp, 1200, Watermelon)"
+               style="flex: 1 1 260px;">
+        <button class="btn btn-secondary btn-sm" type="submit">Search</button>
+      </form>
+      <div id="problemset-results" style="margin-top: 0.75rem;"></div>
+    </div>
+  </details>
+</div>
+{% endif %}
+
+<div id="sheet-container">
+  {% include "partials/sheet_list.html" %}
+</div>
+{% endblock %}
