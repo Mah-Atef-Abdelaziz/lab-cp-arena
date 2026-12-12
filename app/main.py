@@ -76,7 +76,7 @@ def _get_weekly_standings(db_path: str, week_start: str) -> list[dict[str, Any]]
                 ), 0) AS help_points
             FROM users u
             WHERE u.is_verified = 1
-            ORDER BY (solve_points + help_points) DESC, u.name ASC
+            ORDER BY u.name ASC
             """,
             (week_start, week_start),
         ).fetchall()
@@ -95,6 +95,7 @@ def _get_weekly_standings(db_path: str, week_start: str) -> list[dict[str, Any]]
                     "total_points": sp + hp,
                 }
             )
+        result.sort(key=lambda item: (-item["total_points"], str(item["name"])))
         return result
     finally:
         conn.close()

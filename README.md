@@ -1,3 +1,12 @@
+---
+title: Lab CP Arena
+emoji: 🏆
+colorFrom: blue
+colorTo: green
+sdk: docker
+app_port: 7860
+---
+
 # Lab CP Arena
 
 A lightweight single-process web app for two labs (**Lab A** and **Lab B**) practicing competitive programming together on top of Codeforces.
@@ -87,6 +96,18 @@ All scoring rules, Codeforces sync pagination/filtering, signup verification, bo
 ```bash
 pytest -v
 ```
+
+---
+
+## Free Cloud Deployment (No Credit Card: Hugging Face Spaces + Neon Postgres)
+
+Hugging Face Spaces (Docker SDK) gives a free container (`2 vCPU`, `16 GB RAM`) with **no credit card required**, paired with **Neon** (permanently free PostgreSQL over HTTPS):
+
+1. Create a free PostgreSQL project at [neon.tech](https://neon.tech) and copy its `DATABASE_URL`.
+2. Create a new **Docker** Space at [huggingface.co/new-space](https://huggingface.co/new-space) and push this repository to it.
+3. In the Space's **Settings -> Variables and secrets**, add:
+   - Secret `DATABASE_URL` = your Neon `postgresql://...` URL
+   - Variable `ADMIN_HANDLE` = `Almda7`
 
 ---
 

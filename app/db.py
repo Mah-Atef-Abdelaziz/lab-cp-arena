@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import contextmanager
 from typing import Any, Iterator, Sequence
+from urllib.parse import urlparse
+
+import httpx
 
 SQLITE_SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;
@@ -229,8 +233,25 @@ def is_postgres_target(db_target: str) -> bool:
     return lower.startswith("postgres://") or lower.startswith("postgresql://")
 
 
+def is_neon_http_target(db_target: str) -> bool:
+    if not is_postgres_target(db_target):
+        return False
+    host = (urlparse(db_target).hostname or "").lower()
+    return "neon.tech" in host
+
+
 def _translate_qmark_to_pg(sql: str) -> str:
     return sql.replace("?", "%s")
+
+
+def _translate_qmark_to_dollar(sql: str) -> str:
+    parts = sql.split("?")
+    if len(parts) == 1:
+        return sql
+    out = [parts[0]]
+    for idx, part in enumerate(parts[1:], start=1):
+        out.append(f"${idx}{part}")
+    return "".join(out)
 
 
 class CompatRow:
@@ -309,7 +330,81 @@ class _PgConnection:
         self._conn.close()
 
 
+class _NeonHttpCursor:
+    def __init__(self, payload: dict[str, Any]) -> None:
+        fields = [str(f["name"]) for f in (payload.get("fields") or [])]
+        raw_rows = payload.get("rows") or []
+        self._rows: list[CompatRow] = []
+        for row_dict in raw_rows:
+            cols = fields or list(row_dict.keys())
+            vals = [row_dict.get(c) for c in cols]
+            self._rows.append(CompatRow(cols, vals))
+        self._pos = 0
+        self._rowcount = int(payload.get("rowCount") or 0)
+
+    @property
+    def rowcount(self) -> int:
+        return self._rowcount
+
+    def fetchone(self) -> CompatRow | None:
+        if self._pos >= len(self._rows):
+            return None
+        row = self._rows[self._pos]
+        self._pos += 1
+        return row
+
+    def fetchall(self) -> list[CompatRow]:
+        rest = self._rows[self._pos :]
+        self._pos = len(self._rows)
+        return rest
+
+
+class _NeonHttpConnection:
+    """SQLite-compatible wrapper using Neon's SQL-over-HTTPS (/sql) on port 443."""
+
+    def __init__(self, dsn: str) -> None:
+        self._dsn = dsn
+        host = urlparse(dsn).hostname
+        if not host:
+            raise ValueError("Invalid Neon DATABASE_URL")
+        self._endpoint = f"https://{host}/sql"
+        self._headers = {"Neon-Connection-String": dsn}
+        self._client = httpx.Client(timeout=30.0)
+
+    def _post(self, body: dict[str, Any]) -> dict[str, Any]:
+        resp = self._client.post(self._endpoint, headers=self._headers, json=body)
+        if resp.status_code >= 400:
+            raise RuntimeError(f"Neon HTTP SQL error {resp.status_code}: {resp.text}")
+        return resp.json()
+
+    def execute(self, sql: str, params: Sequence[Any] = ()) -> _NeonHttpCursor:
+        dollar_sql = _translate_qmark_to_dollar(sql)
+        payload = self._post({"query": dollar_sql, "params": list(params)})
+        return _NeonHttpCursor(payload)
+
+    def executemany(self, sql: str, seq_of_params: Sequence[Sequence[Any]]) -> None:
+        if not seq_of_params:
+            return
+        dollar_sql = _translate_qmark_to_dollar(sql)
+        chunk_size = 500
+        for start in range(0, len(seq_of_params), chunk_size):
+            chunk = seq_of_params[start : start + chunk_size]
+            queries = [{"query": dollar_sql, "params": list(p)} for p in chunk]
+            self._post({"queries": queries})
+
+    def commit(self) -> None:
+        return None
+
+    def rollback(self) -> None:
+        return None
+
+    def close(self) -> None:
+        self._client.close()
+
+
 def get_connection(db_target: str) -> Any:
+    if is_neon_http_target(db_target):
+        return _NeonHttpConnection(db_target)
     if is_postgres_target(db_target):
         return _PgConnection(db_target)
     conn = sqlite3.connect(db_target, check_same_thread=False, timeout=30.0)
